@@ -16,6 +16,7 @@ export function defaultProfile() {
     loadout: 'standard',
     skills: { focus: 0, blast: 0, shield: 0, pulse: 0 },
     tower: { best: 0 },
+    dungeon: { cleared: 0 },
   };
 }
 
@@ -27,6 +28,7 @@ function withDefaults(p) {
   out.ammo = Object.assign(defaultProfile().ammo, p.ammo);
   out.skills = Object.assign(defaultProfile().skills, p.skills);
   out.tower = Object.assign(defaultProfile().tower, p.tower);
+  out.dungeon = Object.assign(defaultProfile().dungeon, p.dungeon);
   return out;
 }
 

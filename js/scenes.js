@@ -97,6 +97,7 @@ const PORTALS = [
   { id: 'bench', label: 'BENCH', x: 96, y: 206 },
   { id: 'tower', label: 'TOWER', x: 384, y: 206 },
   { id: 'skills', label: 'SKILLS', x: 160, y: 190 },
+  { id: 'dungeon', label: 'DUNGEON', x: 320, y: 186 },
 ];
 const TREES = [[20, 40], [60, 28], [110, 36], [160, 24], [320, 26], [372, 36], [426, 26], [462, 44], [14, 150], [30, 226], [460, 150], [452, 232], [100, 250], [380, 250]];
 
@@ -138,10 +139,12 @@ export class Lobby {
     sfx.click();
     if (q.id === 'hunt') { this.G.go('hunt'); return; }
     if (q.id === 'tower') { rect(ctx, '#6a5f8a', q.x - 5, q.y - 18, 10, 12); rect(ctx, '#8a80ac', q.x - 7, q.y - 20, 14, 3); rect(ctx, C.ink, q.x - 1, q.y - 13, 2, 4); }
+    if (q.id === 'dungeon') { rect(ctx, '#1a1722', q.x - 9, q.y - 19, 18, 14); rect(ctx, C.ink, q.x - 5, q.y - 15, 10, 10); rect(ctx, '#ffd04a', q.x + 2, q.y - 10, 2, 2); }
     if (q.id === 'skills') { rect(ctx, C.gold, q.x - 1, q.y - 19, 2, 12); rect(ctx, C.gold, q.x - 6, q.y - 14, 12, 2); rect(ctx, '#fff', q.x - 1, q.y - 14, 2, 2); }
     if (q.id === 'bench') { this.G.go('bench'); return; }
     if (q.id === 'tower') { this.G.go('hunt', { tower: true }); return; }
     if (q.id === 'skills') { this.G.go('skills'); return; }
+    if (q.id === 'dungeon') { this.G.go('hunt', { dungeon: true, tier: 1 }); return; }
     this.G.go('shoot', { mode: q.mode });
   }
   draw(ctx) {
