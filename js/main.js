@@ -4,6 +4,7 @@ import { C, rect, text, button, inRect } from './art.js';
 import { Title, Creator, Lobby, Shoot } from './scenes.js';
 import { Hunt } from './hunt.js';
 import { Bench } from './bench.js';
+import { Skills } from './skills.js';
 
 const W = 480, H = 270;
 const canvas = document.getElementById('c');
@@ -31,7 +32,7 @@ const G = {
   },
   openPhone() { this.phoneOpen = true; input.startPhoneHost(); },
 };
-G.scenes = { title: new Title(G), creator: new Creator(G), lobby: new Lobby(G), shoot: new Shoot(G), hunt: new Hunt(G), bench: new Bench(G) };
+G.scenes = { title: new Title(G), creator: new Creator(G), lobby: new Lobby(G), shoot: new Shoot(G), hunt: new Hunt(G), bench: new Bench(G), skills: new Skills(G) };
 G.go('title');
 
 function drawPhoneOverlay() {

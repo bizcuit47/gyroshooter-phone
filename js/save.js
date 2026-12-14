@@ -14,6 +14,8 @@ export function defaultProfile() {
     mats: { powder: 4, lead: 4, core: 1 },
     ammo: { pierce: 0, explosive: 0, frost: 0 },
     loadout: 'standard',
+    skills: { focus: 0, blast: 0, shield: 0, pulse: 0 },
+    tower: { best: 0 },
   };
 }
 
@@ -23,6 +25,8 @@ function withDefaults(p) {
   out.best = Object.assign(d.best, p.best);
   out.mats = Object.assign(defaultProfile().mats, p.mats);
   out.ammo = Object.assign(defaultProfile().ammo, p.ammo);
+  out.skills = Object.assign(defaultProfile().skills, p.skills);
+  out.tower = Object.assign(defaultProfile().tower, p.tower);
   return out;
 }
 
