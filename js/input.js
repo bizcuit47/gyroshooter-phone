@@ -20,7 +20,8 @@ export class Input {
     this.canvas = canvas; this.W = W; this.H = H;
     this.pointer = { x: W / 2, y: H / 2, down: false, inside: false };
     this.keys = new Set();
-    this.handlers = { down: [], key: [], phone: [] };
+    this.handlers = { down: [], key: [], click: [], phone: [] };
+    this.gyroError = '';
     this.isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 
     // aim state (degrees, relative to the recentered direction)
@@ -50,6 +51,10 @@ export class Input {
       map(e); this.pointer.down = true; this.pointer.inside = true;
       this.handlers.down.forEach((h) => h(this.pointer.x, this.pointer.y, e));
     });
+    c.addEventListener('click', (e) => {
+      map(e);
+      this.handlers.click.forEach((h) => h(this.pointer.x, this.pointer.y, e));
+    });
     c.addEventListener('pointermove', (e) => { map(e); this.pointer.inside = true; });
     c.addEventListener('pointerleave', () => { this.pointer.inside = false; });
     window.addEventListener('pointerup', () => { this.pointer.down = false; });
@@ -66,24 +71,27 @@ export class Input {
 
   onDown(h) { this.handlers.down.push(h); }
   onKey(h) { this.handlers.key.push(h); }
+  onClick(h) { this.handlers.click.push(h); }
   clearHandlers() { this.handlers.down.length = 0; this.handlers.key.length = 0; }
 
   // ------------------------------------------------------------- own gyro
   async enableGyro() {
     if (this.gyroOn) return true;
-    if (typeof DeviceOrientationEvent === 'undefined') return false;
+    this.gyroError = '';
+    if (typeof DeviceOrientationEvent === 'undefined') { this.gyroError = 'NO MOTION SENSOR IN THIS BROWSER'; return false; }
     try {
       if (typeof DeviceOrientationEvent.requestPermission === 'function') {
         const r = await DeviceOrientationEvent.requestPermission();
-        if (r !== 'granted') return false;
+        if (r !== 'granted') { this.gyroError = 'MOTION ACCESS DENIED - ALLOW IT IN BROWSER SETTINGS'; return false; }
       }
-    } catch (e) { return false; }
+    } catch (e) { this.gyroError = 'COULD NOT ENABLE MOTION: ' + e; return false; }
     window.addEventListener('deviceorientation', (e) => {
       if (e.alpha === null && e.beta === null) return;
       const ang = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0);
       this._setRaw(orientationToAim(e.alpha || 0, e.beta || 0, e.gamma || 0, (ang + 360) % 360));
     }, true);
     this.gyroOn = true;
+    this.gyroSince = performance.now();
     this.needsOrigin = true;
     return true;
   }
@@ -94,9 +102,7 @@ export class Input {
 
   /** 'phone' | 'gyro' | 'mouse' */
   get mode() {
-    if (this.phone.status === 'connected') return 'phone';
-    if (this.gyroOn && this.raw) return 'gyro';
-    return 'mouse';
+    return 'mouse'; // click / tap aiming (gyro and phone-link code kept dormant below)
   }
 
   /** Aim offset in degrees from the recentered direction (right/up positive). */

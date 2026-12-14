@@ -93,7 +93,8 @@ export class Creator {
 const PORTALS = [
   { id: 'range', label: 'RANGE', x: 66, y: 118, mode: 'range' },
   { id: 'clay', label: 'CLAY', x: 414, y: 118, mode: 'clay' },
-  { id: 'phone', label: 'PHONE', x: 240, y: 60 },
+  { id: 'hunt', label: 'HUNT', x: 240, y: 66 },
+  { id: 'bench', label: 'BENCH', x: 96, y: 206 },
 ];
 const TREES = [[20, 40], [60, 28], [110, 36], [160, 24], [320, 26], [372, 36], [426, 26], [462, 44], [14, 150], [30, 226], [460, 150], [452, 232], [100, 250], [380, 250]];
 
@@ -133,7 +134,8 @@ export class Lobby {
   }
   activate(q) {
     sfx.click();
-    if (q.id === 'phone') { this.G.openPhone(); return; }
+    if (q.id === 'hunt') { this.G.go('hunt'); return; }
+    if (q.id === 'bench') { this.G.go('bench'); return; }
     this.G.go('shoot', { mode: q.mode });
   }
   draw(ctx) {
@@ -164,9 +166,7 @@ export class Lobby {
     // HUD
     rect(ctx, 'rgba(8,12,34,0.7)', 6, 6, 130, 18);
     text(ctx, prof.name + '  LV' + prof.level, 12, 18, { size: 7, color: C.gold });
-    const ph = G.input.phone;
-    button(ctx, ph.status === 'connected' ? 'PHONE: ON' : 'PHONE', W - 76, 6, 70, 18, { hot: inRect(m.x, m.y, W - 76, 6, 70, 18), size: 7, color: ph.status === 'connected' ? '#2f7a45' : '#2a3a63' });
-    button(ctx, 'EDIT', W - 126, 6, 44, 18, { hot: inRect(m.x, m.y, W - 126, 6, 44, 18), size: 7 });
+    button(ctx, 'EDIT', W - 56, 6, 50, 18, { hot: inRect(m.x, m.y, W - 56, 6, 50, 18), size: 7 });
     text(ctx, G.input.isTouch ? 'TAP TO WALK' : 'WASD / CLICK TO WALK', W / 2, H - 6, { size: 6, color: '#8fa0d0', align: 'center' });
   }
   sign(ctx, q, t) {
@@ -175,15 +175,15 @@ export class Lobby {
     rect(ctx, C.wood2, q.x - 18, q.y - 22, 36, 20);
     rect(ctx, C.wood, q.x - 18, q.y - 22, 36, 2);
     if (q.id === 'clay') { rect(ctx, C.clay, q.x - 7, q.y - 16, 14, 5); rect(ctx, C.clayHi, q.x - 5, q.y - 16, 10, 1); }
+    if (q.id === 'hunt') { rect(ctx, '#d8392b', q.x - 6, q.y - 17, 12, 10); rect(ctx, '#ffe9a8', q.x - 4, q.y - 14, 3, 3); rect(ctx, '#ffe9a8', q.x + 1, q.y - 14, 3, 3); }
+    if (q.id === 'bench') { rect(ctx, '#8a8f9c', q.x - 8, q.y - 15, 16, 5); rect(ctx, '#5a5f6c', q.x - 4, q.y - 10, 8, 4); }
     if (q.id === 'range') { ctx.strokeStyle = C.red; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q.x, q.y - 12, 6, 0, 7); ctx.stroke(); rect(ctx, C.red, q.x - 1, q.y - 13, 2, 2); }
-    if (q.id === 'phone') { rect(ctx, C.ink, q.x - 4, q.y - 19, 8, 12); rect(ctx, '#3b6fd6', q.x - 3, q.y - 18, 6, 9); }
     const near = this.near === q;
     text(ctx, q.label, q.x, q.y - 28 - (near ? Math.abs(Math.sin(t * 6)) * 2 : 0), { size: 7, color: near ? C.gold : C.white, align: 'center' });
   }
   onDown(x, y) {
     sfx.unlock();
-    if (inRect(x, y, W - 76, 6, 70, 18)) { this.G.openPhone(); return; }
-    if (inRect(x, y, W - 126, 6, 44, 18)) { this.G.go('creator'); return; }
+    if (inRect(x, y, W - 56, 6, 50, 18)) { this.G.go('creator'); return; }
     for (const q of PORTALS) if (inRect(x, y, q.x - 20, q.y - 30, 40, 44)) { this.p.tx = q.x; this.p.ty = q.y + 10; return; }
     this.p.tx = x; this.p.ty = Math.max(70, y);
   }
@@ -198,10 +198,11 @@ export class Shoot {
   enter(opts) {
     this.mode = opts.mode || 'clay';
     this.state = 'intro';
+    this.G.ctx.canvas.style.cursor = 'none';
     this.reset();
     this.G.input.onPhoneEvent = (t) => { if (t === 'f') this.fire(); else if (t === 'r') this.reload(); else if (t === 'c') this.G.input.recenter(); };
   }
-  exit() { this.G.input.onPhoneEvent = null; }
+  exit() { this.G.input.onPhoneEvent = null; this.G.ctx.canvas.style.cursor = ''; }
   reset() {
     this.ammo = MAG; this.reloading = 0; this.score = 0; this.streak = 0; this.best = 0; this.broken = 0; this.launched = 0; this.hits = 0; this.shots = 0;
     this.clays = []; this.parts = []; this.cans = []; this.timer = 0; this.next = 1.5; this.shake = 0; this.flash = 0; this.msg = ''; this.msgT = 0;
@@ -213,9 +214,7 @@ export class Shoot {
   update(dt) {
     const G = this.G, inp = G.input;
     // crosshair
-    const mode = inp.mode;
-    if (mode === 'mouse') { this.cx = inp.pointer.x; this.cy = inp.pointer.y; }
-    else { const a = inp.aim(); this.cx = W / 2 + a.yaw * K; this.cy = 120 - a.pitch * K; }
+    this.cx = inp.pointer.x; this.cy = inp.pointer.y;
     this.cx = Math.max(4, Math.min(W - 4, this.cx)); this.cy = Math.max(14, Math.min(H - 20, this.cy));
 
     if (this.reloading > 0) { this.reloading -= dt; if (this.reloading <= 0) { this.reloading = 0; this.ammo = MAG; this.sendAmmo(); } }
@@ -366,31 +365,17 @@ export class Shoot {
     if (this.msgT > 0) text(ctx, this.msg, W / 2, 70, { size: 12, color: this.msg === 'MISS' ? '#ff7a5a' : C.gold, align: 'center' });
     this.btns = [];
     this.btns.push({ x: 6, y: 28, w: 44, h: 14, label: 'MENU', size: 6, act: () => G.go('lobby') });
-    const touchUi = inp.mode !== 'mouse' || inp.isTouch;
-    if (inp.mode === 'gyro' || (inp.isTouch && inp.mode !== 'phone')) {
-      this.btns.push({ x: W - 100, y: H - 70, w: 92, h: 62, label: 'FIRE', size: 11, color: '#a8281d', act: () => this.fire() });
-      this.btns.push({ x: W - 100, y: H - 120, w: 92, h: 40, label: 'RELOAD', size: 8, act: () => this.reload() });
-      this.btns.push({ x: 8, y: H - 44, w: 82, h: 36, label: 'CENTER', size: 8, act: () => inp.recenter() });
-    }
-    if (inp.mode !== 'mouse') {
-      this.btns.push({ x: 56, y: 28, w: 40, h: 14, label: 'SENS-', size: 6, act: () => inp.setSens(inp.sens / 1.2) });
-      this.btns.push({ x: 100, y: 28, w: 40, h: 14, label: 'SENS+', size: 6, act: () => inp.setSens(inp.sens * 1.2) });
-      this.btns.push({ x: 144, y: 28, w: 40, h: 14, label: inp.invYaw ? 'X:INV' : 'X:NORM', size: 6, act: () => inp.toggleInvYaw() });
-      this.btns.push({ x: 188, y: 28, w: 40, h: 14, label: inp.invPitch ? 'Y:INV' : 'Y:NORM', size: 6, act: () => inp.toggleInvPitch() });
-    }
-    void touchUi;
+    this.btns.push({ x: W - 70, y: H - 30, w: 64, h: 22, label: 'RELOAD', size: 7, act: () => this.reload() });
+
     this.btns.forEach((b) => button(ctx, b.label, b.x, b.y, b.w, b.h, { hot: inRect(m.x, m.y, b.x, b.y, b.w, b.h), size: b.size, color: b.color }));
 
     if (this.state === 'intro') {
       rect(ctx, 'rgba(6,10,34,0.8)', 0, 0, W, H);
       text(ctx, this.mode === 'clay' ? 'CLAY SHOOTING' : 'SHOOTING RANGE', W / 2, 90, { size: 14, color: C.gold, align: 'center' });
-      const lines = inp.mode === 'mouse' && !inp.isTouch
-        ? ['MOVE MOUSE TO AIM', 'CLICK TO FIRE   R TO RELOAD']
-        : ['TILT YOUR PHONE TO AIM', 'FIRE BUTTON TO SHOOT'];
+      const lines = inp.isTouch ? ['TAP THE SCREEN WHERE YOU WANT TO SHOOT', 'AUTO RELOAD WHEN EMPTY'] : ['AIM WITH THE MOUSE', 'CLICK TO FIRE   R TO RELOAD'];
       lines.forEach((l, i) => text(ctx, l, W / 2, 118 + i * 14, { size: 7, align: 'center' }));
       this.startBtn = { x: W / 2 - 70, y: 160, w: 140, h: 24 };
       button(ctx, inp.isTouch ? 'TAP TO START' : 'START', this.startBtn.x, this.startBtn.y, this.startBtn.w, this.startBtn.h, { hot: inRect(m.x, m.y, this.startBtn.x, this.startBtn.y, 140, 24) });
-      if (inp.isTouch || typeof DeviceOrientationEvent !== 'undefined') text(ctx, 'PHONE AS GUN: PRESS PHONE IN THE CAMP', W / 2, 206, { size: 6, color: '#8fa0d0', align: 'center' });
     }
     if (this.state === 'done') {
       rect(ctx, 'rgba(6,10,34,0.82)', 80, 50, 320, 170);
@@ -410,10 +395,7 @@ export class Shoot {
     sfx.unlock();
     const inp = this.G.input;
     if (this.state === 'intro') {
-      if (inRect(x, y, this.startBtn.x, this.startBtn.y, this.startBtn.w, this.startBtn.h)) {
-        const go = () => { this.state = 'play'; this.next = 1.5; inp.recenter(); };
-        if (inp.isTouch && !inp.gyroOn && inp.phone.status !== 'connected') inp.enableGyro().then(go); else go();
-      }
+      if (inRect(x, y, this.startBtn.x, this.startBtn.y, this.startBtn.w, this.startBtn.h)) { this.state = 'play'; this.next = 1.5; return; }
       const b = this.btns.find((q) => inRect(x, y, q.x, q.y, q.w, q.h)); if (b && b.label === 'MENU') b.act();
       return;
     }
@@ -424,12 +406,12 @@ export class Shoot {
     }
     const b = this.btns.find((q) => inRect(x, y, q.x, q.y, q.w, q.h));
     if (b) { b.act(); return; }
-    if (inp.mode === 'mouse') this.fire();
+    this.cx = x; this.cy = y;   // a tap aims and shoots at the same spot
+    this.fire();
   }
   onKey(k) {
     if (k === 'r') this.reload();
     if (k === ' ') { if (this.state === 'play') this.fire(); else if (this.state === 'intro') { this.state = 'play'; this.next = 1.5; } }
-    if (k === 'c') this.G.input.recenter();
     if (k === 'Escape') this.G.go('lobby');
   }
 }

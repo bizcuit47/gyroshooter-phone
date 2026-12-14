@@ -7,14 +7,30 @@ export const HAIR_STYLES = ['SHORT', 'SPIKY', 'LONG'];
 export const HATS = ['NONE', 'CAP', 'BEANIE'];
 
 export function defaultProfile() {
-  return { name: 'CAMPER' + Math.floor(Math.random() * 900 + 100), hair: 0, hairColor: 0, skin: 0, outfit: 0, hat: 0, level: 1, best: { clay: 0, range: 0 } };
+  return {
+    name: 'CAMPER' + Math.floor(Math.random() * 900 + 100), hair: 0, hairColor: 0, skin: 0, outfit: 0, hat: 0, level: 1,
+    best: { clay: 0, range: 0, hunt: 0 },
+    coins: 30,
+    mats: { powder: 4, lead: 4, core: 1 },
+    ammo: { pierce: 0, explosive: 0, frost: 0 },
+    loadout: 'standard',
+  };
+}
+
+function withDefaults(p) {
+  const d = defaultProfile();
+  const out = Object.assign(d, p);
+  out.best = Object.assign(d.best, p.best);
+  out.mats = Object.assign(defaultProfile().mats, p.mats);
+  out.ammo = Object.assign(defaultProfile().ammo, p.ammo);
+  return out;
 }
 
 export function loadProfile() {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;
-    return Object.assign(defaultProfile(), JSON.parse(raw));
+    return withDefaults(JSON.parse(raw));
   } catch (e) { return null; }
 }
 

@@ -2,6 +2,8 @@ import { Input } from './input.js';
 import { loadProfile } from './save.js';
 import { C, rect, text, button, inRect } from './art.js';
 import { Title, Creator, Lobby, Shoot } from './scenes.js';
+import { Hunt } from './hunt.js';
+import { Bench } from './bench.js';
 
 const W = 480, H = 270;
 const canvas = document.getElementById('c');
@@ -29,7 +31,7 @@ const G = {
   },
   openPhone() { this.phoneOpen = true; input.startPhoneHost(); },
 };
-G.scenes = { title: new Title(G), creator: new Creator(G), lobby: new Lobby(G), shoot: new Shoot(G) };
+G.scenes = { title: new Title(G), creator: new Creator(G), lobby: new Lobby(G), shoot: new Shoot(G), hunt: new Hunt(G), bench: new Bench(G) };
 G.go('title');
 
 function drawPhoneOverlay() {
@@ -55,6 +57,7 @@ input.onDown((x, y) => {
   if (G.phoneOpen) { if (inRect(x, y, W / 2 - 40, 224, 80, 22)) G.phoneOpen = false; return; }
   if (G.scene.onDown) G.scene.onDown(x, y);
 });
+input.onClick((x, y) => { if (!G.phoneOpen && G.scene.onClick) G.scene.onClick(x, y); });
 input.onKey((k) => { if (G.phoneOpen) { if (k === 'Escape') G.phoneOpen = false; return; } if (G.scene.onKey) G.scene.onKey(k); });
 
 let last = performance.now();
