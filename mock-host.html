@@ -38,7 +38,11 @@
 
   var evConn = null, count = 0, lastOri = null;
   window.mock = { room: room, events: [], ori: null, oriCount: 0, status: 'starting' };
-  var peer = new Peer('gyroshooter-' + room);
+  var peer = new Peer('gyroshooter-' + room, { config: { iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }
+  ] } });
   peer.on('open', function () { setStatus('waiting for phone'); });
   peer.on('error', function (e) { setStatus('error ' + (e.type || e)); });
   peer.on('connection', function (c) {

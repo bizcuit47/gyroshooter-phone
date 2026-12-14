@@ -98,7 +98,11 @@
   function connect() {
     if (!room) { show('join'); return; }
     if (typeof Peer === 'undefined') { $('#err').textContent = 'Could not load connection library. Check your internet.'; return; }
-    peer = new Peer();
+    peer = new Peer({ config: { iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }
+  ] } });
     peer.on('open', openChannels);
     peer.on('error', function (e) {
       var t = (e && e.type) || String(e);
@@ -114,6 +118,7 @@
     if (gy) { try { gy.close(); } catch (e) {} }
     ev = peer.connect(target, { label: 'ev', reliable: true, serialization: 'json' });
     gy = peer.connect(target, { label: 'gy', reliable: false, serialization: 'json' });
+    setTimeout(function () { if (!connected) setStatus('still connecting - is the game / mock host open with room ' + room + '?', false); }, 8000);
     ev.on('open', function () {
       connected = true;
       clearTimeout(retryTimer);
