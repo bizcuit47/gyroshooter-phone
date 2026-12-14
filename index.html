@@ -1,230 +1,133 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#0b0d12">
-<title>Gyro Shooter - Phone Gun</title>
-<style>
-  :root { --bg:#0b0d12; --fg:#f2f4f8; --dim:#8b93a3; --fire:#d8392b; --ok:#3ecf6e; --warn:#f0a43a; }
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none; }
-  html,body { margin:0; height:100%; background:var(--bg); color:var(--fg); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; overflow:hidden; touch-action:manipulation; overscroll-behavior:none; }
-  .screen { position:fixed; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; gap:16px; }
-  .screen.on { display:flex; }
-  h1 { margin:0; font-size:26px; letter-spacing:.08em; }
-  p  { margin:0; color:var(--dim); font-size:16px; max-width:30em; line-height:1.4; }
-  input#roomInput { font-size:40px; text-transform:uppercase; letter-spacing:.3em; text-align:center; width:6.5em; padding:10px; border-radius:12px; border:2px solid #2a3040; background:#141824; color:var(--fg); }
-  button.big { font-size:22px; font-weight:700; padding:16px 34px; border-radius:14px; border:0; background:var(--ok); color:#06210f; }
-  button.big:active { transform:scale(.97); }
-  #err { color:#ff8a7a; min-height:1.3em; font-size:15px; }
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <title>Unity Web Player | mos_aimphonegyro_interactive_unity</title>
+    <link rel="shortcut icon" href="TemplateData/favicon.ico">
+    <link rel="stylesheet" href="TemplateData/style.css">
+  </head>
+  <body>
+    <div id="unity-container" class="unity-desktop">
+      <canvas id="unity-canvas" width=960 height=600 tabindex="-1"></canvas>
+      <div id="unity-loading-bar">
+        <div id="unity-logo"></div>
+        <div id="unity-progress-bar-empty">
+          <div id="unity-progress-bar-full"></div>
+        </div>
+      </div>
+      <div id="unity-warning"> </div>
+      <div id="unity-footer">
+        <div id="unity-logo-title-footer"></div>
+        <div id="unity-fullscreen-button"></div>
+        <div id="unity-build-title">mos_aimphonegyro_interactive_unity</div>
+      </div>
+    </div>
+    <script>
+      var canvas = document.querySelector("#unity-canvas");
 
-  /* play screen */
-  #play { padding:0; justify-content:space-between; flex-direction:row; align-items:stretch; gap:0; }
-  .pad { position:relative; flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; padding:16px calc(16px + env(safe-area-inset-bottom)); gap:14px; }
-  .btn { border:0; border-radius:50%; color:#fff; font-weight:800; letter-spacing:.06em; display:flex; align-items:center; justify-content:center; touch-action:none; }
-  #fire { width:min(46vh,38vw); height:min(46vh,38vw); font-size:clamp(22px,6vh,40px); background:radial-gradient(circle at 35% 30%, #ff6a5a, var(--fire) 60%, #8f1f15); box-shadow:0 0 0 6px rgba(216,57,43,.25); }
-  #fire.down { transform:scale(.94); filter:brightness(1.25); }
-  #reload { width:min(24vh,20vw); height:min(24vh,20vw); font-size:clamp(13px,3.4vh,20px); background:#2a3a58; }
-  #reload.down, #recenter.down { filter:brightness(1.4); }
-  #recenter { width:min(18vh,15vw); height:min(18vh,15vw); font-size:clamp(11px,2.8vh,16px); background:#33405a; }
-  .mid { flex:1.3; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; }
-  #ammo { font-size:clamp(40px,14vh,90px); font-weight:800; font-variant-numeric:tabular-nums; }
-  #ammo.low { color:var(--warn); }
-  #status { font-size:clamp(12px,3vh,18px); color:var(--dim); }
-  #dot { display:inline-block; width:.7em; height:.7em; border-radius:50%; background:var(--warn); margin-right:.5em; vertical-align:middle; }
-  #dot.on { background:var(--ok); }
-  #flash { position:fixed; inset:0; pointer-events:none; opacity:0; background:#fff; transition:opacity .12s; }
-  #flash.hit { background:#3ecf6e; }
-  #rotate { position:fixed; inset:0; background:var(--bg); display:none; align-items:center; justify-content:center; flex-direction:column; gap:12px; z-index:10; }
-  @media (orientation:portrait) { #play.on ~ #rotate { display:flex; } }
-</style>
-</head>
-<body>
+      // Shows a temporary message banner/ribbon for a few seconds, or
+      // a permanent error message on top of the canvas if type=='error'.
+      // If type=='warning', a yellow highlight color is used.
+      // Modify or remove this function to customize the visually presented
+      // way that non-critical warnings and error messages are presented to the
+      // user.
+      function unityShowBanner(msg, type) {
+        var warningBanner = document.querySelector("#unity-warning");
+        function updateBannerVisibility() {
+          warningBanner.style.display = warningBanner.children.length ? 'block' : 'none';
+        }
+        var div = document.createElement('div');
+        div.innerHTML = msg;
+        warningBanner.appendChild(div);
+        if (type == 'error') div.style = 'background: red; padding: 10px;';
+        else {
+          if (type == 'warning') div.style = 'background: yellow; padding: 10px;';
+          setTimeout(function() {
+            warningBanner.removeChild(div);
+            updateBannerVisibility();
+          }, 5000);
+        }
+        updateBannerVisibility();
+      }
 
-<div id="join" class="screen">
-  <h1>PHONE GUN</h1>
-  <p>Enter the room code shown on the game screen.</p>
-  <input id="roomInput" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
-  <button class="big" id="joinBtn">CONNECT</button>
-</div>
+      var buildUrl = "Build";
+      var loaderUrl = buildUrl + "/Web.loader.js";
+      var config = {
+        arguments: [],
+        dataUrl: buildUrl + "/Web.data",
+        frameworkUrl: buildUrl + "/Web.framework.js",
+        codeUrl: buildUrl + "/Web.wasm",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "DefaultCompany",
+        productName: "mos_aimphonegyro_interactive_unity",
+        productVersion: "0.1.0",
+        showBanner: unityShowBanner,
+        // errorHandler: function(err, url, line) {
+        //    alert("error " + err + " occurred at line " + line);
+        //    // Return 'true' if you handled this error and don't want Unity
+        //    // to process it further, 'false' otherwise.
+        //    return true;
+        // },
+      };
 
-<div id="start" class="screen">
-  <h1>READY?</h1>
-  <p>Hold the phone in landscape like a scope. Tap start to allow motion sensors.</p>
-  <button class="big" id="startBtn">START</button>
-  <div id="err"></div>
-</div>
+      // By default, Unity keeps WebGL canvas render target size matched with
+      // the DOM size of the canvas element (scaled by window.devicePixelRatio)
+      // Set this to false if you want to decouple this synchronization from
+      // happening inside the engine, and you would instead like to size up
+      // the canvas DOM size and WebGL render target sizes yourself.
+      // config.matchWebGLToCanvasSize = false;
 
-<div id="play" class="screen">
-  <div class="pad" id="padL">
-    <button class="btn" id="recenter">CENTER</button>
-    <button class="btn" id="reload">RELOAD</button>
-  </div>
-  <div class="mid">
-    <div id="ammo">- / -</div>
-    <div id="status"><span id="dot"></span><span id="statusText">connecting...</span></div>
-  </div>
-  <div class="pad" id="padR">
-    <button class="btn" id="fire">FIRE</button>
-  </div>
-</div>
+      // If you would like all file writes inside Unity Application.persistentDataPath
+      // directory to automatically persist so that the contents are remembered when
+      // the user revisits the site the next time, uncomment the following line:
+      // config.autoSyncPersistentDataPath = true;
+      // This autosyncing is currently not the default behavior to avoid regressing
+      // existing user projects that might rely on the earlier manual
+      // JS_FileSystem_Sync() behavior, but in future Unity version, this will be
+      // expected to change.
 
-<div id="rotate"><h1>ROTATE</h1><p>Turn the phone to landscape.</p></div>
-<div id="flash"></div>
+      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+        // Mobile device style: fill the whole browser client area with the game canvas:
 
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script>
-(function () {
-  'use strict';
-  var PREFIX = 'gyroshooter-';
-  var $ = function (s) { return document.querySelector(s); };
+        var meta = document.createElement('meta');
+        meta.name = 'viewport';
+        meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
+        document.getElementsByTagName('head')[0].appendChild(meta);
+        document.querySelector("#unity-container").className = "unity-mobile";
+        canvas.className = "unity-mobile";
 
-  var room = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
-  var peer = null, ev = null, gy = null, connected = false, retryTimer = null;
-  var sensorOn = false, lastSend = 0, wakeLock = null;
+        // To lower canvas resolution on mobile devices to gain some
+        // performance, uncomment the following line:
+        // config.devicePixelRatio = 1;
 
-  function show(id) {
-    ['join', 'start', 'play'].forEach(function (s) { $('#' + s).classList.toggle('on', s === id); });
-  }
-  function haptic(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
-  function setStatus(text, ok) { $('#statusText').textContent = text; $('#dot').classList.toggle('on', !!ok); }
-  function angle() {
-    var a = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0);
-    return (a + 360) % 360;
-  }
 
-  // ---------------------------------------------------------------- connection
-  function connect() {
-    if (!room) { show('join'); return; }
-    if (typeof Peer === 'undefined') { $('#err').textContent = 'Could not load connection library. Check your internet.'; return; }
-    peer = new Peer({ config: { iceServers: [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' },
-    { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }
-  ] } });
-    peer.on('open', openChannels);
-    peer.on('error', function (e) {
-      var t = (e && e.type) || String(e);
-      setStatus(t === 'peer-unavailable' ? 'room not found - retrying' : 'error: ' + t, false);
-      scheduleRetry();
-    });
-    peer.on('disconnected', function () { try { peer.reconnect(); } catch (e) {} });
-  }
+      } else {
+        // Desktop style: Render the game canvas in a window that can be maximized to fullscreen:
+        canvas.style.width = "960px";
+        canvas.style.height = "600px";
+      }
 
-  function openChannels() {
-    var target = PREFIX + room;
-    if (ev) { try { ev.close(); } catch (e) {} }
-    if (gy) { try { gy.close(); } catch (e) {} }
-    ev = peer.connect(target, { label: 'ev', reliable: true, serialization: 'json' });
-    gy = peer.connect(target, { label: 'gy', reliable: false, serialization: 'json' });
-    setTimeout(function () { if (!connected) setStatus('still connecting - is the game / mock host open with room ' + room + '?', false); }, 8000);
-    ev.on('open', function () {
-      connected = true;
-      clearTimeout(retryTimer);
-      setStatus('connected - room ' + room, true);
-      send({ t: 'h' });
-    });
-    ev.on('data', onHost);
-    ev.on('close', function () { connected = false; setStatus('disconnected - retrying', false); scheduleRetry(); });
-    ev.on('error', function () { connected = false; scheduleRetry(); });
-  }
+      document.querySelector("#unity-loading-bar").style.display = "block";
 
-  function scheduleRetry() {
-    clearTimeout(retryTimer);
-    retryTimer = setTimeout(function () {
-      if (connected) return;
-      if (peer && !peer.destroyed && peer.open) openChannels(); else connect();
-    }, 2000);
-  }
+      var script = document.createElement("script");
+      script.src = loaderUrl;
+      script.onload = () => {
+        createUnityInstance(canvas, config, (progress) => {
+          document.querySelector("#unity-progress-bar-full").style.width = 100 * progress + "%";
+              }).then((unityInstance) => {
+                document.querySelector("#unity-loading-bar").style.display = "none";
+                document.querySelector("#unity-fullscreen-button").onclick = () => {
+                  unityInstance.SetFullscreen(1);
+                };
 
-  function send(msg) { if (ev && ev.open) ev.send(msg); }
+              }).catch((message) => {
+                alert(message);
+              });
+            };
 
-  function onHost(m) {
-    if (!m) return;
-    if (m.t === 'ammo') {
-      var el = $('#ammo');
-      el.textContent = m.rl ? 'RELOAD...' : m.n + ' / ' + m.max;
-      el.classList.toggle('low', !m.rl && m.n <= 3);
-    } else if (m.t === 'fx') {
-      if (m.k === 'hit') { haptic([25, 30, 25]); flash(true); }
-      else if (m.k === 'shot') { haptic(30); flash(false); }
-      else if (m.k === 'empty') { haptic(8); }
-    }
-  }
+      document.body.appendChild(script);
 
-  function flash(hit) {
-    var f = $('#flash');
-    f.className = hit ? 'hit' : '';
-    f.style.opacity = hit ? '.28' : '.12';
-    setTimeout(function () { f.style.opacity = '0'; }, 60);
-  }
-
-  // ---------------------------------------------------------------- sensors
-  function onOrientation(e) {
-    if (e.alpha === null && e.beta === null) return;
-    var now = performance.now();
-    if (now - lastSend < 10) return;      // ~100 Hz cap
-    lastSend = now;
-    if (gy && gy.open) gy.send({ a: e.alpha || 0, b: e.beta || 0, g: e.gamma || 0, s: angle() });
-  }
-
-  function enableSensors() {
-    $('#err').textContent = '';
-    var begin = function () {
-      sensorOn = true;
-      window.addEventListener('deviceorientation', onOrientation, true);
-      show('play');
-      try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {}); } catch (e) {}
-      try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () {}); } catch (e) {}
-      try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { wakeLock = l; }).catch(function () {}); } catch (e) {}
-      if (!connected) setStatus('connecting...', false);
-    };
-    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-      DeviceOrientationEvent.requestPermission().then(function (r) {
-        if (r === 'granted') begin(); else $('#err').textContent = 'Motion access was denied. Allow motion sensors for this site (iPhone: Settings > Safari > Motion & Orientation Access), then reload this page.';
-      }).catch(function (e) { $('#err').textContent = 'Could not enable motion sensors: ' + e; });
-    } else if (typeof DeviceOrientationEvent === 'undefined') {
-      $('#err').textContent = 'This browser has no motion sensors.';
-    } else {
-      begin();
-    }
-  }
-
-  // ---------------------------------------------------------------- buttons
-  function bindButton(id, onDown) {
-    var el = $('#' + id);
-    el.addEventListener('pointerdown', function (e) { e.preventDefault(); el.classList.add('down'); onDown(); });
-    var up = function () { el.classList.remove('down'); };
-    el.addEventListener('pointerup', up);
-    el.addEventListener('pointercancel', up);
-    el.addEventListener('pointerleave', up);
-    el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-  }
-  bindButton('fire', function () { send({ t: 'f' }); haptic(12); });
-  bindButton('reload', function () { send({ t: 'r' }); haptic(10); });
-  bindButton('recenter', function () { send({ t: 'c' }); haptic(10); });
-
-  $('#startBtn').addEventListener('click', enableSensors);
-  $('#joinBtn').addEventListener('click', function () {
-    var v = $('#roomInput').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (v.length !== 4) return;
-    room = v;
-    history.replaceState(null, '', '?room=' + room);
-    show('start');
-    connect();
-  });
-
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && sensorOn && navigator.wakeLock) {
-      navigator.wakeLock.request('screen').then(function (l) { wakeLock = l; }).catch(function () {});
-    }
-  });
-  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
-
-  // ---------------------------------------------------------------- boot
-  if (room) { show('start'); connect(); } else { show('join'); }
-})();
-</script>
-</body>
+    </script>
+  </body>
 </html>
