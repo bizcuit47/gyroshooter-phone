@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Sprite sheet</title>
+<style>body{margin:0;background:#1d2136;color:#eee;font:14px sans-serif;padding:12px}button{padding:8px 14px;margin-bottom:10px}canvas{max-width:100%;background:#262b48}</style></head>
+<body><button id="dl">Download PNG</button> <button id="rn">Re-roll last row</button><br><canvas id="c"></canvas>
+<script type="module">
+import { renderSheet } from './js/parts.js';
+const out = document.getElementById('c');
+function build(){ const s = renderSheet({w:120,h:180}, 2); out.width = s.width; out.height = s.height; out.getContext('2d').drawImage(s,0,0); }
+build();
+document.getElementById('rn').onclick = build;
+document.getElementById('dl').onclick = () => { const a = document.createElement('a'); a.download = 'character-sheet.png'; a.href = out.toDataURL('image/png'); a.click(); };
+</script></body></html>

@@ -1,39 +1,60 @@
 import { Input } from './input.js';
 import { loadProfile } from './save.js';
 import { C, rect, text, button, inRect } from './art.js';
-import { Title, Creator, Lobby, Shoot } from './scenes.js';
+import { Title, Creator, Shoot } from './scenes.js';
+import { Lobby } from './iso.js';
+import { Bag } from './bag.js';
 import { Hunt } from './hunt.js';
 import { Bench } from './bench.js';
 import { Skills } from './skills.js';
+import { Perks } from './perks.js';
+import { Cloud } from './cloud.js';
 
 const W = 480, H = 270;
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
-ctx.imageSmoothingEnabled = false;
+const SS = 3; canvas.width = W * SS; canvas.height = H * SS;
+ctx.imageSmoothingEnabled = true;
 
+// Normal scenes: fixed 480x270 letterboxed. Full scenes (scene.full): canvas fills the window,
+// logical height stays 270 and logical width G.VW follows the window aspect.
+let SC = SS, layoutKey = '';
 function fit() {
-  const s = Math.min(innerWidth / W, innerHeight / H);
-  const k = s >= 1 ? Math.floor(s * 4) / 4 : s;
-  canvas.style.width = Math.round(W * k) + 'px';
-  canvas.style.height = Math.round(H * k) + 'px';
+  const full = !!(G.scene && G.scene.full), key = `${full}|${innerWidth}x${innerHeight}`;
+  if (key === layoutKey) return; layoutKey = key;
+  if (full) {
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr);
+    canvas.style.width = innerWidth + 'px'; canvas.style.height = innerHeight + 'px';
+    SC = canvas.height / H; G.VW = canvas.width / SC;
+  } else {
+    canvas.width = W * SS; canvas.height = H * SS; SC = SS; G.VW = W;
+    const s = Math.min(innerWidth / W, innerHeight / H);
+    const k = s >= 1 ? Math.floor(s * 4) / 4 : s;
+    canvas.style.width = Math.round(W * k) + 'px';
+    canvas.style.height = Math.round(H * k) + 'px';
+  }
+  input.W = G.VW; ctx.imageSmoothingEnabled = true;
 }
-addEventListener('resize', fit); fit();
+addEventListener('resize', () => { layoutKey = ''; fit(); });
 
 const input = new Input(canvas, W, H);
 const saved = loadProfile();
 const G = {
-  W, H, ctx, input, t: 0,
+  W, H, VW: W, ctx, input, t: 0,
   profile: saved, hasSavedProfile: !!saved,
   scenes: {}, scene: null, phoneOpen: false,
   go(name, opts = {}) {
     if (this.scene && this.scene.exit) this.scene.exit();
     this.scene = this.scenes[name];
     this.scene.enter(opts);
+    fit();
   },
   openPhone() { this.phoneOpen = true; input.startPhoneHost(); },
 };
-G.scenes = { title: new Title(G), creator: new Creator(G), lobby: new Lobby(G), shoot: new Shoot(G), hunt: new Hunt(G), bench: new Bench(G), skills: new Skills(G) };
+G.scenes = { title: new Title(G), creator: new Creator(G), lobby: new Lobby(G), shoot: new Shoot(G), hunt: new Hunt(G), bench: new Bench(G), skills: new Skills(G), perks: new Perks(G), bag: new Bag(G) };
 G.go('title');
+Cloud.init(G);
 
 function drawPhoneOverlay() {
   const ph = input.phone, m = input.pointer;
@@ -65,6 +86,8 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; G.t += dt;
   if (!G.phoneOpen && G.scene.update) G.scene.update(dt); else if (G.scene.update && G.scene !== G.scenes.lobby) G.scene.update(dt);
+  fit();
+  ctx.setTransform(SC, 0, 0, SC, 0, 0);
   G.scene.draw(ctx);
   if (G.phoneOpen) drawPhoneOverlay();
   requestAnimationFrame(frame);

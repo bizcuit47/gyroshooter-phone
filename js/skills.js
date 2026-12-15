@@ -47,6 +47,7 @@ export class Skills {
       this.btns.push({ x: 332, y: y + 8, w: 122, h: 18, size: 6, label: maxed ? 'MAX LEVEL' : `${lv === 0 ? 'LEARN' : 'UPGRADE'} ${cost}`, color: maxed ? '#3a3a48' : ok ? '#2f7a45' : '#5a3a3a', act: () => this.upgrade(s) });
     });
     this.btns.push({ x: 24, y: 232, w: 100, h: 22, label: 'BACK TO CAMP', size: 7, act: () => G.go('lobby') });
+    this.btns.push({ x: 132, y: 232, w: 100, h: 22, label: `PERKS ${p.perks.length}`, size: 7, act: () => G.go('perks') });
     this.btns.forEach((b) => button(ctx, b.label, b.x, b.y, b.w, b.h, { hot: inRect(m.x, m.y, b.x, b.y, b.w, b.h), size: b.size, color: b.color }));
     text(ctx, 'USE SKILLS IN HUNT AND TOWER (KEYS 1-4 OR TAP THE BUTTONS)', W / 2, 224, { size: 6, color: '#8fa0d0', align: 'center' });
     if (this.msgT > 0) text(ctx, this.msg, W / 2, 246, { size: 8, color: C.gold, align: 'center' });

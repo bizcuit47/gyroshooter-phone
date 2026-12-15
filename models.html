@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Model sheet</title>
+<style>body{margin:0;background:#0a0d18;color:#eee;font:14px sans-serif;padding:12px}button{padding:8px 14px;margin-bottom:10px}canvas{max-width:100%}</style></head>
+<body><button id="dl">Download PNG</button><br><canvas id="c"></canvas>
+<script type="module">
+import { renderModelSheet } from './js/models.js';
+import { fireSheet } from './js/fire.js';
+const out = document.getElementById('c');
+const s = renderModelSheet(2, 0.3); out.width = s.width; out.height = s.height; out.getContext('2d').drawImage(s, 0, 0);
+const fs = fireSheet(); const fc = document.createElement('canvas'); fc.width = fs.width; fc.height = fs.height; fc.style.background = '#1d2136'; fc.style.display = 'block'; fc.style.marginTop = '12px'; fc.getContext('2d').drawImage(fs, 0, 0); document.body.appendChild(fc);
+const fb = document.createElement('button'); fb.textContent = 'Download fire sprite sheet'; fb.onclick = () => { const a = document.createElement('a'); a.download = 'fire-sheet.png'; a.href = fs.toDataURL('image/png'); a.click(); }; document.body.appendChild(fb);
+document.getElementById('dl').onclick = () => { const a = document.createElement('a'); a.download = 'model-sheet.png'; a.href = out.toDataURL('image/png'); a.click(); };
+</script></body></html>

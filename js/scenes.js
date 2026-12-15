@@ -1,6 +1,9 @@
 import { C, rect, text, button, inRect, drawFire, drawTent, drawTree, drawChibi, drawClay } from './art.js';
+import { Cloud } from './cloud.js';
 import { HAIR_COLORS, SKINS, OUTFITS, HAIR_STYLES, HATS, defaultProfile, saveProfile } from './save.js';
 import { sfx } from './audio.js';
+import { CHARACTERS } from './items.js';
+import { drawHero } from './sprite.js';
 
 const W = 480, H = 270;
 const NAMES = ['MOSS', 'EMBER', 'PINE', 'LUNA', 'BEAR', 'FERN', 'COMET', 'OTTER', 'MAPLE', 'SPARK'];
@@ -44,158 +47,57 @@ export class Title {
     } else {
       this.btns.push({ label: 'PLAY AS GUEST', x: 160, y: 108, w: 160, h: 22, act: () => { G.profile = defaultProfile(); G.go('creator'); } });
     }
+    if (Cloud.status === 'out') this.btns.push({ label: 'SIGN IN WITH GOOGLE', x: 140, y: 156, w: 200, h: 18, act: () => Cloud.signIn() });
+    if (Cloud.status === 'in') this.btns.push({ label: 'SIGN OUT', x: 196, y: 168, w: 88, h: 14, size: 6, act: () => { Cloud.signOut(); } });
     const m = G.input.pointer;
-    this.btns.forEach((b) => button(ctx, b.label, b.x, b.y, b.w, b.h, { hot: inRect(m.x, m.y, b.x, b.y, b.w, b.h) }));
-    text(ctx, 'GUEST PROGRESS SAVES IN THIS BROWSER', W / 2, H - 8, { size: 6, color: '#6f7fae', align: 'center' });
+    this.btns.forEach((b) => button(ctx, b.label, b.x, b.y, b.w, b.h, { hot: inRect(m.x, m.y, b.x, b.y, b.w, b.h), size: b.size }));
+    if (Cloud.status === 'in') text(ctx, 'CLOUD: ' + ((Cloud.user && Cloud.user.email) || '').toUpperCase().slice(0, 28), W / 2, 156, { size: 6, color: '#7ad67a', align: 'center' });
+    if (Cloud.status === 'loading') text(ctx, 'CONNECTING TO CLOUD...', W / 2, 166, { size: 6, color: '#9fb0e0', align: 'center' });
+    if (Cloud.status === 'error') text(ctx, 'CLOUD OFFLINE: ' + Cloud.error.toUpperCase(), W / 2, 166, { size: 5, color: '#ff7a5a', align: 'center' });
+    text(ctx, Cloud.status === 'in' ? 'PROGRESS SAVES TO YOUR GOOGLE ACCOUNT' : 'GUEST PROGRESS SAVES IN THIS BROWSER', W / 2, H - 8, { size: 6, color: '#6f7fae', align: 'center' });
   }
   onDown(x, y) { sfx.unlock(); const b = this.btns.find((q) => inRect(x, y, q.x, q.y, q.w, q.h)); if (b) { sfx.click(); b.act(); } }
 }
 
-// ---------------------------------------------------------------- Creator
-const ROWS = [
-  { key: 'hair', label: 'HAIR', n: HAIR_STYLES.length, val: (p) => HAIR_STYLES[p.hair] },
-  { key: 'hairColor', label: 'COLOR', n: HAIR_COLORS.length, swatch: (p) => HAIR_COLORS[p.hairColor] },
-  { key: 'skin', label: 'SKIN', n: SKINS.length, swatch: (p) => SKINS[p.skin] },
-  { key: 'outfit', label: 'OUTFIT', n: OUTFITS.length, swatch: (p) => OUTFITS[p.outfit] },
-  { key: 'hat', label: 'HAT', n: HATS.length, val: (p) => HATS[p.hat] },
-];
-
+// ---------------------------------------------------------------- Creator: pick a character
+const hubBg = new Image(); hubBg.src = 'assets/hub.jpg';
 export class Creator {
   constructor(G) { this.G = G; }
-  enter() { this.walk = 0; }
+  enter() { this.walk = 0; this.idx = Math.max(0, CHARACTERS.findIndex((c) => c.id === this.G.profile.char)); }
   update(dt) { this.walk += dt; }
+  pick(i) { this.idx = (i + CHARACTERS.length) % CHARACTERS.length; this.G.profile.char = CHARACTERS[this.idx].id; sfx.click(); }
   draw(ctx) {
-    const G = this.G, t = G.t, p = G.profile, m = G.input.pointer;
-    rect(ctx, C.night, 0, 0, W, H); stars(ctx, t);
-    rect(ctx, C.grass, 0, 190, W, 80);
-    drawFire(ctx, 40, 228, t, 1); drawTent(ctx, 205, 226, 1.1);
-    drawChibi(ctx, 120, 220, p, { scale: 5, walk: 0 });
-    text(ctx, 'CREATE YOUR CAMPER', W / 2, 24, { size: 11, color: C.gold, align: 'center' });
+    const G = this.G, t = G.t, p = G.profile, m = G.input.pointer, c = CHARACTERS[this.idx];
+    ctx.fillStyle = '#07080d'; ctx.fillRect(0, 0, W, H);
+    if (hubBg.complete && hubBg.naturalWidth) { ctx.save(); ctx.globalAlpha = 0.35; ctx.drawImage(hubBg, -120 + Math.sin(t * 0.2) * 20, -60, 720, 405); ctx.restore(); }
+    ctx.fillStyle = 'rgba(7,8,13,0.55)'; ctx.fillRect(0, 0, W, H);
+    text(ctx, 'CHOOSE YOUR CHARACTER', W / 2, 22, { size: 10, color: C.gold, align: 'center' });
+    const g = ctx.createRadialGradient(150, 200, 4, 150, 200, 90); g.addColorStop(0, 'rgba(255,140,60,0.35)'); g.addColorStop(1, 'rgba(255,140,60,0)'); ctx.fillStyle = g; ctx.fillRect(40, 90, 220, 160);
+    drawHero(ctx, 150, 214, { char: c.id, h: 170, walk: this.walk, dir: Math.floor(this.walk / 3) % 2 ? 'up' : 'down', faceRight: Math.floor(this.walk / 6) % 2 === 1 });
     this.btns = [];
-    ROWS.forEach((r, i) => {
-      const y = 50 + i * 28;
-      text(ctx, r.label, 262, y + 12, { size: 7, color: '#9fb0e0' });
-      this.btns.push({ x: 318, y, w: 18, h: 18, label: '<', act: () => { p[r.key] = (p[r.key] + r.n - 1) % r.n; sfx.click(); } });
-      this.btns.push({ x: 440, y, w: 18, h: 18, label: '>', act: () => { p[r.key] = (p[r.key] + 1) % r.n; sfx.click(); } });
-      if (r.swatch) rect(ctx, r.swatch(p), 350, y + 2, 76, 14);
-      else text(ctx, r.val(p), 388, y + 13, { size: 7, align: 'center' });
+    this.btns.push({ x: 40, y: 130, w: 24, h: 30, label: '<', act: () => this.pick(this.idx - 1) });
+    this.btns.push({ x: 236, y: 130, w: 24, h: 30, label: '>', act: () => this.pick(this.idx + 1) });
+    // info panel
+    ctx.fillStyle = 'rgba(20,18,30,0.85)'; ctx.fillRect(282, 40, 188, 132);
+    text(ctx, c.name, 376, 62, { size: 9, color: C.gold, align: 'center' });
+    text(ctx, 'PASSIVE', 376, 80, { size: 5, color: '#9fb0e0', align: 'center' });
+    text(ctx, c.passive, 376, 92, { size: 7, color: '#9fe0a0', align: 'center' });
+    text(ctx, 'NAME', 376, 116, { size: 5, color: '#9fb0e0', align: 'center' });
+    text(ctx, p.name, 376, 130, { size: 8, align: 'center' });
+    this.btns.push({ x: 334, y: 140, w: 84, h: 16, label: 'CHANGE NAME', size: 5, act: () => { const n = (window.prompt('Name (max 12)', p.name) || '').trim().toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 12); if (n) p.name = n; } });
+    // roster strip
+    CHARACTERS.forEach((q, i) => {
+      const x = 290 + i * 36, y = 182, sel = i === this.idx, hot = inRect(m.x, m.y, x, y, 32, 40);
+      ctx.fillStyle = sel ? '#3a3050' : hot ? '#2a2838' : '#1c1b26'; ctx.fillRect(x, y, 32, 40);
+      ctx.strokeStyle = sel ? '#ffd04a' : '#3a3846'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, 31, 39);
+      drawHero(ctx, x + 16, y + 38, { char: q.id, h: 36, shadow: false });
+      this.btns.push({ x, y, w: 32, h: 40, act: () => this.pick(i), icon: true });
     });
-    text(ctx, p.name, 350, 202, { size: 8, color: C.gold, align: 'center' });
-    this.btns.push({ x: 262, y: 212, w: 58, h: 16, label: 'RANDOM', size: 6, act: () => { p.name = NAMES[Math.floor(Math.random() * NAMES.length)] + Math.floor(Math.random() * 90 + 10); sfx.click(); } });
-    this.btns.push({ x: 326, y: 212, w: 48, h: 16, label: 'EDIT', size: 6, act: () => { const n = (window.prompt('Camper name (max 12)', p.name) || '').trim().toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 12); if (n) p.name = n; } });
-    this.btns.push({ x: 380, y: 236, w: 96, h: 24, label: 'START', act: () => { saveProfile(p); G.hasSavedProfile = true; G.go('lobby'); } });
-    this.btns.forEach((b) => button(ctx, b.label, b.x, b.y, b.w, b.h, { hot: inRect(m.x, m.y, b.x, b.y, b.w, b.h), size: b.size || 8 }));
+    this.btns.push({ x: 360, y: 232, w: 100, h: 28, label: 'START', act: () => { saveProfile(p); G.hasSavedProfile = true; G.go('lobby'); } });
+    this.btns.filter((b) => !b.icon).forEach((b) => button(ctx, b.label, b.x, b.y, b.w, b.h, { hot: inRect(m.x, m.y, b.x, b.y, b.w, b.h), size: b.size || 8 }));
   }
+  onKey(k) { if (k === 'ArrowLeft' || k === 'a') this.pick(this.idx - 1); if (k === 'ArrowRight' || k === 'd') this.pick(this.idx + 1); }
   onDown(x, y) { sfx.unlock(); const b = this.btns.find((q) => inRect(x, y, q.x, q.y, q.w, q.h)); if (b) b.act(); }
-}
-
-// ---------------------------------------------------------------- Lobby
-const PORTALS = [
-  { id: 'range', label: 'RANGE', x: 66, y: 118, mode: 'range' },
-  { id: 'clay', label: 'CLAY', x: 414, y: 118, mode: 'clay' },
-  { id: 'hunt', label: 'HUNT', x: 240, y: 66 },
-  { id: 'bench', label: 'BENCH', x: 96, y: 206 },
-  { id: 'tower', label: 'TOWER', x: 384, y: 206 },
-  { id: 'skills', label: 'SKILLS', x: 160, y: 190 },
-  { id: 'dungeon', label: 'DUNGEON', x: 320, y: 186 },
-];
-const TREES = [[20, 40], [60, 28], [110, 36], [160, 24], [320, 26], [372, 36], [426, 26], [462, 44], [14, 150], [30, 226], [460, 150], [452, 232], [100, 250], [380, 250]];
-
-export class Lobby {
-  constructor(G) { this.G = G; this.dark = document.createElement('canvas'); this.dark.width = W; this.dark.height = H; }
-  enter() {
-    this.p = { x: 240, y: 170, tx: 240, ty: 170, walk: 0, dir: 'down' };
-    this.near = null;
-    this.guard = true;
-  }
-  update(dt) {
-    const G = this.G, p = this.p, k = G.input.keys;
-    let dx = 0, dy = 0;
-    if (k.has('a') || k.has('ArrowLeft')) dx -= 1;
-    if (k.has('d') || k.has('ArrowRight')) dx += 1;
-    if (k.has('w') || k.has('ArrowUp')) dy -= 1;
-    if (k.has('s') || k.has('ArrowDown')) dy += 1;
-    if (dx || dy) { p.tx = p.x; p.ty = p.y; const l = Math.hypot(dx, dy); dx /= l; dy /= l; }
-    else { const ex = p.tx - p.x, ey = p.ty - p.y, l = Math.hypot(ex, ey); if (l > 2) { dx = ex / l; dy = ey / l; } }
-    const moving = !!(dx || dy);
-    p.walk = moving ? p.walk + dt : 0;
-    if (dy < -0.3) p.dir = 'up'; else if (dy > 0.3) p.dir = 'down';
-    p.x = Math.max(12, Math.min(W - 12, p.x + dx * 78 * dt));
-    p.y = Math.max(70, Math.min(H - 6, p.y + dy * 78 * dt));
-    // keep out of the campfire
-    const fx = p.x - 240, fy = p.y - 150, fd = Math.hypot(fx, fy);
-    if (fd < 22) { p.x = 240 + fx / (fd || 1) * 22; p.y = 150 + fy / (fd || 1) * 22; }
-
-    let near = null;
-    for (const q of PORTALS) if (Math.hypot(p.x - q.x, p.y - (q.y + 8)) < 24) near = q;
-    if (near !== this.near) {
-      this.near = near;
-      if (near && !this.guard) this.activate(near);
-    }
-    if (!near) this.guard = false;
-    if (this.guard && !near) this.guard = false;
-  }
-  activate(q) {
-    sfx.click();
-    if (q.id === 'hunt') { this.G.go('hunt'); return; }
-    if (q.id === 'tower') { rect(ctx, '#6a5f8a', q.x - 5, q.y - 18, 10, 12); rect(ctx, '#8a80ac', q.x - 7, q.y - 20, 14, 3); rect(ctx, C.ink, q.x - 1, q.y - 13, 2, 4); }
-    if (q.id === 'dungeon') { rect(ctx, '#1a1722', q.x - 9, q.y - 19, 18, 14); rect(ctx, C.ink, q.x - 5, q.y - 15, 10, 10); rect(ctx, '#ffd04a', q.x + 2, q.y - 10, 2, 2); }
-    if (q.id === 'skills') { rect(ctx, C.gold, q.x - 1, q.y - 19, 2, 12); rect(ctx, C.gold, q.x - 6, q.y - 14, 12, 2); rect(ctx, '#fff', q.x - 1, q.y - 14, 2, 2); }
-    if (q.id === 'bench') { this.G.go('bench'); return; }
-    if (q.id === 'tower') { this.G.go('hunt', { tower: true }); return; }
-    if (q.id === 'skills') { this.G.go('skills'); return; }
-    if (q.id === 'dungeon') { this.G.go('hunt', { dungeon: true, tier: 1 }); return; }
-    this.G.go('shoot', { mode: q.mode });
-  }
-  draw(ctx) {
-    const G = this.G, t = G.t, p = this.p, prof = G.profile, m = G.input.pointer;
-    rect(ctx, C.grass, 0, 0, W, H);
-    for (let i = 0; i < 60; i++) rect(ctx, i % 3 ? C.grass2 : C.grass3, (i * 83) % W, (i * 47) % H, 3, 2);
-    rect(ctx, '#2d2a22', 200, 100, 80, 8); rect(ctx, '#2d2a22', 236, 100, 8, 100);   // dirt paths
-    rect(ctx, '#2d2a22', 70, 126, 340, 8);
-    const objs = [];
-    TREES.forEach(([x, y]) => objs.push({ y, f: () => drawTree(ctx, x, y, 1.2) }));
-    objs.push({ y: 96, f: () => drawTent(ctx, 150, 96, 1.2) }, { y: 100, f: () => drawTent(ctx, 330, 100, 1.2) });
-    objs.push({ y: 150, f: () => { drawFire(ctx, 240, 156, t, 1.4); embers(ctx, 240, 156, t); } });
-    objs.push({ y: p.y, f: () => { drawChibi(ctx, p.x, p.y, prof, { dir: p.dir, walk: p.walk }); text(ctx, prof.name, p.x, p.y - 30, { size: 6, align: 'center' }); } });
-    PORTALS.forEach((q) => objs.push({ y: q.y + 8, f: () => this.sign(ctx, q, t) }));
-    objs.sort((a, b) => a.y - b.y).forEach((o) => o.f());
-
-    // night + light around the fire and signs
-    const d = this.dark.getContext('2d');
-    d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, W, H);
-    d.fillStyle = 'rgba(6,10,34,0.45)'; d.fillRect(0, 0, W, H);
-    d.globalCompositeOperation = 'destination-out';
-    const light = (x, y, r, a) => { const g = d.createRadialGradient(x, y, 2, x, y, r); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = g; d.beginPath(); d.arc(x, y, r, 0, 7); d.fill(); };
-    light(240, 150, 175 + Math.sin(t * 8) * 4, 0.95);
-    PORTALS.forEach((q) => light(q.x, q.y, 46, 0.7));
-    light(p.x, p.y - 10, 26, 0.35);
-    ctx.drawImage(this.dark, 0, 0);
-
-    // HUD
-    rect(ctx, 'rgba(8,12,34,0.7)', 6, 6, 130, 18);
-    text(ctx, prof.name + '  LV' + prof.level, 12, 18, { size: 7, color: C.gold });
-    button(ctx, 'EDIT', W - 56, 6, 50, 18, { hot: inRect(m.x, m.y, W - 56, 6, 50, 18), size: 7 });
-    text(ctx, G.input.isTouch ? 'TAP TO WALK' : 'WASD / CLICK TO WALK', W / 2, H - 6, { size: 6, color: '#8fa0d0', align: 'center' });
-  }
-  sign(ctx, q, t) {
-    rect(ctx, 'rgba(0,0,0,0.3)', q.x - 14, q.y + 8, 28, 4);
-    rect(ctx, C.wood, q.x - 2, q.y - 4, 4, 16);
-    rect(ctx, C.wood2, q.x - 18, q.y - 22, 36, 20);
-    rect(ctx, C.wood, q.x - 18, q.y - 22, 36, 2);
-    if (q.id === 'clay') { rect(ctx, C.clay, q.x - 7, q.y - 16, 14, 5); rect(ctx, C.clayHi, q.x - 5, q.y - 16, 10, 1); }
-    if (q.id === 'hunt') { rect(ctx, '#d8392b', q.x - 6, q.y - 17, 12, 10); rect(ctx, '#ffe9a8', q.x - 4, q.y - 14, 3, 3); rect(ctx, '#ffe9a8', q.x + 1, q.y - 14, 3, 3); }
-    if (q.id === 'bench') { rect(ctx, '#8a8f9c', q.x - 8, q.y - 15, 16, 5); rect(ctx, '#5a5f6c', q.x - 4, q.y - 10, 8, 4); }
-    if (q.id === 'range') { ctx.strokeStyle = C.red; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q.x, q.y - 12, 6, 0, 7); ctx.stroke(); rect(ctx, C.red, q.x - 1, q.y - 13, 2, 2); }
-    const near = this.near === q;
-    text(ctx, q.label, q.x, q.y - 28 - (near ? Math.abs(Math.sin(t * 6)) * 2 : 0), { size: 7, color: near ? C.gold : C.white, align: 'center' });
-  }
-  onDown(x, y) {
-    sfx.unlock();
-    if (inRect(x, y, W - 56, 6, 50, 18)) { this.G.go('creator'); return; }
-    for (const q of PORTALS) if (inRect(x, y, q.x - 20, q.y - 30, 40, 44)) { this.p.tx = q.x; this.p.ty = q.y + 10; return; }
-    this.p.tx = x; this.p.ty = Math.max(70, y);
-  }
 }
 
 // ---------------------------------------------------------------- Shooting (Clay + Range)

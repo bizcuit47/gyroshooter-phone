@@ -33,5 +33,8 @@ export const sfx = {
   empty() { tone(200, 0.05, 0.1, 'square'); },
   reload() { tone(300, 0.07, 0.1); setTimeout(() => tone(420, 0.09, 0.1), 160); },
   click() { tone(520, 0.04, 0.08); },
+  boss() { tone(70, 0.6, 0.3, 'sawtooth', -30); noise(0.5, 0.35, 500); },
+  perk() { [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => tone(f, 0.12, 0.1, 'triangle'), i * 70)); },
+  split() { noise(0.12, 0.25, 1800); tone(300, 0.08, 0.08, 'square', 200); },
   win() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.16, 0.12), i * 110)); },
 };
